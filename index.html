@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Get User ID - Banrai Hospital</title>
+    
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    
+    <style>
+        /* จัดการหน้าตาและสีสัน (CSS) */
+        body { 
+            font-family: 'Sarabun', sans-serif; 
+            text-align: center; 
+            padding: 20px; 
+            background-color: #f5f5f5; 
+            margin: 0;
+        }
+        .liff-container { 
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+            max-width: 400px; 
+            margin: 20px auto; 
+        }
+        .btn-liff { 
+            background: #00B900; 
+            color: white; 
+            border: none; 
+            padding: 12px 20px; 
+            font-size: 16px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            width: 100%; 
+            margin-top: 20px; 
+            font-weight: bold; 
+            transition: background 0.3s;
+        }
+        .btn-liff:hover { background: #009900; }
+        .btn-liff.success-state { 
+            background: #ccc; 
+            cursor: not-allowed; 
+            color: #666; 
+        }
+        .result-box { 
+            margin-top: 20px; 
+            padding: 15px; 
+            background: #e8f5e9; 
+            border: 1px solid #c8e6c9; 
+            border-radius: 8px; 
+        }
+        .user-id-text { 
+            color: #1b5e20; 
+            word-break: break-all; 
+            margin: 10px 0; 
+        }
+        .error-text { 
+            color: red; 
+            margin-top: 15px; 
+            font-size: 14px; 
+        }
+        .d-none { display: none; }
+        .d-block { display: block; }
+    </style>
+</head>
+<body>
+    <div class="liff-container">
+        <h2>ดูรหัสสำหรับการแจ้งเตือน</h2>
+        <p>โปรดล็อกอินและกดปุ่มด้านล่าง</p>
+        
+        <button id="btnLog" class="btn-liff">แสดงรหัส User ID ของฉัน</button>
+
+        <div id="resultArea" class="result-box d-none">
+            <p style="margin:0; font-weight:bold;">รหัสประจำตัวของคุณคือ:</p>
+            <h3 id="userId" class="user-id-text"></h3>
+            <p style="font-size:12px; color:#666; margin-top:5px;">(โปรดแคปหน้าจอนี้ส่งให้ผู้ดูแลระบบ)</p>
+        </div>
+
+        <div id="errorLog" class="error-text"></div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            async function main() {
+                // 1. ดักจับเผื่อระบบบล็อกการโหลดไฟล์ของ LINE
+                if (typeof liff === 'undefined') {
+                    document.getElementById("errorLog").innerText = "ไม่สามารถเชื่อมต่อระบบของ LINE ได้ กรุณาตรวจสอบอินเทอร์เน็ต";
+                    return;
+                }
+
+                try {
+                    // 2. เรียกใช้ LIFF ID ของคุณ
+                    await liff.init({ liffId: "2009048634-22f9q6Km" }); 
+
+                    // 3. ตรวจสอบสถานะการล็อกอิน
+                    if (!liff.isLoggedIn()) {
+                        liff.login();
+                    } else {
+                        const btnLog = document.getElementById("btnLog");
+                        
+                        if(btnLog) {
+                            btnLog.addEventListener('click', async () => {
+                                try {
+                                    // 4. ดึงข้อมูลเมื่อผู้ใช้กดปุ่ม
+                                    const profile = await liff.getProfile();
+                                    document.getElementById("userId").innerText = profile.userId;
+                                    
+                                    // 5. แสดงผลลัพธ์บนหน้าจอ
+                                    const resultArea = document.getElementById("resultArea");
+                                    resultArea.classList.remove("d-none");
+                                    resultArea.classList.add("d-block");
+                                    
+                                    // 6. เปลี่ยนสถานะปุ่มไม่ให้กดซ้ำ
+                                    btnLog.classList.add("success-state");
+                                    btnLog.innerText = "แสดงรหัสเรียบร้อย";
+                                    btnLog.disabled = true; 
+                                    
+                                } catch (err) {
+                                    // ดักจับ Error กรณีเปิดทิ้งไว้นานจน Token หมดอายุ
+                                    document.getElementById("errorLog").innerText = "เซสชั่นหมดอายุ ระบบกำลังเชื่อมต่อใหม่...";
+                                    console.error(err);
+                                    setTimeout(() => liff.login(), 2000);
+                                }
+                            });
+                        }
+                    }
+                } catch (err) {
+                    document.getElementById("errorLog").innerText = "Init Error: " + err.message;
+                }
+            }
+            
+            main();
+        });
+    </script>
+</body>
+</html>
